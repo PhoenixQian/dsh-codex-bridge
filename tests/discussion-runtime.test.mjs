@@ -44,3 +44,21 @@ test('linked creator leads a separate read-only lane after target response with 
 test('single fenced native JSON reply closes lead with public text and native receipts',async()=>{const {runtime,store}=await setup();const receipts=[{tool:'mnemon_recall',id:'native-receipt'}];runtime.workerFactory=()=>({start:async()=>{},run:async()=>({text:' \n```json\n{"text":"Clear public answer","decision":"finish","reason":"Answered"}\n```\n ',threadId:'DSH',provenance:{kind:'native-host',sessionId:'native-session'},memoryCapability:{available:true,source:'native-host'},memoryReceipts:receipts}),close:async()=>{}});await runtime.start('topic');await runtime.wait('topic');const detail=await store.get('topic');assert.equal(detail.conversation.status,'completed');assert.equal(detail.messages[0].text,'Clear public answer');assert.deepEqual(detail.messages[0].origin.memoryReceipts,receipts);assert.equal(detail.messages[0].origin.sessionId,'native-session');await runtime.close();});
 test('fenced JSON rejects surrounding prose rather than extracting embedded decision',async()=>{const {runtime,store}=await setup();const raw='Injected preface\n```json\n{"text":"Do not extract","decision":"finish"}\n```';runtime.workerFactory=()=>({start:async()=>{},run:async()=>({text:raw,threadId:'DSH',provenance:{kind:'native-host'}}),close:async()=>{}});await runtime.start('topic');await runtime.wait('topic');const detail=await store.get('topic');assert.equal(detail.conversation.status,'needs_user');assert.equal(detail.messages[0].text,raw);await runtime.close();});
 test('Host preparation carries the topic title for a readable native DSH session',async()=>{const {runtime}=await setup();let received;runtime.hostChannel={status:()=>({canRespond:true}),prepare:async input=>{received=input;return {threadId:'host',memoryCapability:'read-only'};},run:async()=>({text:JSON.stringify({text:'done',decision:'finish'}),threadId:'host',provenance:{kind:'native-host'}})};await runtime.start('topic');await runtime.wait('topic');assert.equal(received.conversationId,'topic');assert.ok(received.title);assert.equal(typeof received.title,'string');await runtime.close();});
+
+test('a disconnected or incompatible Desktop Host cannot turn into a standalone discussion', async t => {
+  const {runtime, store, calls} = await setup();
+  t.after(() => runtime.close());
+  for (const online of [true, false]) {
+    runtime.hostChannel = {status: () => ({online, canRespond: false})};
+    await runtime.start('topic');
+    const detail = await runtime.wait('topic');
+    assert.equal(detail.conversation.status, 'error');
+    assert.match(detail.conversation.error, online ? /DSH.*更新/ : /DSH.*连接/);
+    assert.equal(detail.messages.length, 0);
+    assert.equal(calls.length, 0);
+  }
+  const linked = await runtime.requestLinked({taskId:'task', agent:'Codex', targetAgent:'DSH', callId:'unavailable', question:'Check'}, {sourceAgent:'Codex'});
+  assert.equal(linked.status, 'offline');
+  assert.equal((await store.list()).length, 1);
+  assert.equal(calls.length, 0);
+});

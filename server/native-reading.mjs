@@ -10,7 +10,15 @@ function plainReply(text){const trimmed=text.trim(),fence=/^```json\s*\n([\s\S]*
 export function publicNativeMessages(events,sessionId){
  let pending=null,taskText='',lastReason=null;const messages=[];
  for(const event of events){
-  if(event.type==='user/message'&&!taskText&&!['agent-instructions','runtime-context','skill-catalog'].includes((event.data?.message??event.data)?.source?.kind)){let text=textOf(event.data?.message??event.data);const start=text.indexOf('{');if(start>=0)try{const v=JSON.parse(text.slice(start));if(typeof v.question==='string')text=v.question;}catch{}taskText=text.slice(0,30000);}
+  if(event.type==='user/message'&&!taskText){
+   // DSH also stores workspace, time, and other internal notices as user events.
+   const message=event.data?.message??event.data;
+   if(!['user','agent-message'].includes(message?.source?.kind))continue;
+   let text=textOf(message);
+   const start=text.indexOf('{');
+   if(start>=0)try{const v=JSON.parse(text.slice(start));if(typeof v.question==='string')text=v.question;}catch{}
+   taskText=text.slice(0,30000);
+  }
   if(event.type==='assistant/message'){const text=textOf(event.data?.message);if(text.trim())pending={id:`native-${sessionId}-${event.seq}`,kind:'agent',from:{name:'DSH'},text:plainReply(text),timestamp:Number.isFinite(event.time)?new Date(event.time).toISOString():undefined,origin:{kind:'native-session-public-text',sessionId,seq:event.seq}};}
   if(event.type==='turn/end'){lastReason=event.data?.reason??null;if(pending){messages.push({...pending,...(lastReason?.kind==='error'?{incomplete:true}:{})});pending=null;}}
  }

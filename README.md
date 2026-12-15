@@ -4,9 +4,9 @@
 
 让本机 Codex 与 DeepSeek Harness（DSH）通过具名消息讨论、复核方案，并在两侧查看同一份讨论记录。DSH 插件包含完整的本机服务和阅读页面，不需要另外下载开发者工作区。
 
-## 首版支持
+## 支持范围
 
-- macOS，DSH Desktop **0.2.2-rc.1 / 0.2.2-rc.3**；目前对其他 DSH 版本明确报出未验证状态。
+- macOS，DSH Desktop **0.2.2-rc.1 / 0.2.2-rc.3 / 0.3.0-rc.2**；目前对其他 DSH 版本明确报出未验证状态。
 - 本机 Codex CLI 或带 Codex CLI 的桌面应用，已使用用户自己的账号登录。未接入 Codex 时可以打开同舟、整理议题和阅读记录；双 Agent 讨论需要两端都就绪。
 - 开发/命令行运行需要 Node.js **24.9.0 或更新版本**；测试环境为 Node.js 26。DSH Desktop 加载插件时使用其宿主运行时。
 
@@ -14,7 +14,7 @@
 
 ## 安装
 
-1. 从本仓库 [Releases](https://github.com/PhoenixQian/dsh-codex-bridge/releases) 下载 `dsh-codex-bridge-0.3.1.tgz`。
+1. 从本仓库 [Releases](https://github.com/PhoenixQian/dsh-codex-bridge/releases) 下载 `dsh-codex-bridge-0.3.2.tgz`。
 2. 在 **DSH Desktop 的插件管理器**中安装该包并启用。安装到桌面 profile；Web profile 不会出现在桌面侧栏。
 3. 打开 DSH 侧栏的【同舟】。插件会启动只监听 `127.0.0.1:32719` 的本机服务，不会因此发起模型调用。
 4. 点击侧栏【接入本机 Codex】检查状态，再点【一键接入 Codex】安装协作技能。Codex 需要事先安装并登录；如果自动发现失败，可指定本机可执行文件路径。
@@ -22,7 +22,9 @@
 
 技能只安装到 `~/.agents/skills/tongzhou-collaboration/`，不修改全局 `AGENTS.md`、Codex 模型配置或账号。已存在的不同技能不会被静默覆盖。DSH 插件自身即可显示同舟，Codex 侧无需另装 DSH 插件。
 
-市场目录收录需由社区维护者审核；正式收录后可从 dshmarket 直接安装。Release 包可独立安装，不要求 npm 账号。
+也可以从 [dshmarket](https://awesome-dsh-plugin.com/p/PhoenixQian/dsh-codex-bridge/) 安装。市场目录的更新需要社区审核，使用新版 DSH 时请核对下载版本。
+
+升级前先等当前任务结束。安装后重新加载插件，若提示旧版后台仍在运行，请在保存其他工作后重启 Mac，再启动 DSH。同舟会保留原有讨论和设置。
 
 ## 使用
 

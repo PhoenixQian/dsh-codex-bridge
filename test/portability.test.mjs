@@ -157,3 +157,14 @@ test('task creation rejects a Host-only route instead of starting an unauthentic
   await assert.rejects(runtime.createTask({title:'test',goal:'test',models:{Codex:'codex-model',DSH:'openrouter:example/model'},autoStart:false}),/Host|host-only|不可用于任务/);
   assert.equal((await runtime.store.list()).length,0);
 });
+
+test('upgrading in place cannot mistake an older running hub for the current build', async t => {
+  const {startService} = await import(new URL('start-service.mjs', server));
+  const {CODE_ROOT} = await import(new URL('runtime-config.mjs', server));
+  const directory = await temporary(t);
+  const request = async () => Response.json({app:'codex-dsh-bridge',directory,installationRoot:CODE_ROOT,buildId:'tongzhou-community-0.3.1',activeJobs:1});
+  const result = await startService({directory,request});
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'outdated');
+  assert.match(result.message, /旧版/);
+});

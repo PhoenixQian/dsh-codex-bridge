@@ -75,7 +75,7 @@ export async function importDshModule(packageName, {resourcesPath, subpath = 'li
   const resources = dshResources({resourcesPath});
   return import(pathToFileURL(join(resources, 'app.asar/dsh/node_modules', packageName, subpath)).href);
 }
-export const SUPPORTED_DSH_VERSIONS = Object.freeze(['0.2.2-rc.1', '0.2.2-rc.3']);
+export const SUPPORTED_DSH_VERSIONS = Object.freeze(['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2']);
 function publicRuntimeVersion(value) {
   return typeof value === 'string' && value.length <= 64 && /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(value) ? value : null;
 }

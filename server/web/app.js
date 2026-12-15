@@ -248,5 +248,5 @@ $('archive-conversation').addEventListener('click', async () => {const id=action
 $('more-conversations').addEventListener('click',()=>{state.limit+=10;refresh();});
 $('conversation-archived').addEventListener('change',()=>{state.archived=$('conversation-archived').checked;state.limit=10;refresh();});
 
-async function heartbeat() { if (window.parent === window) return; try { const health = await api('/api/health'); if (health.buildId === 'tongzhou-community-0.3.1' && /^[a-f0-9]{64}$/.test(health.instanceId)) window.parent.postMessage({type:'agent-bridge:ready',buildId:health.buildId,instanceId:health.instanceId},'*'); } catch {} }
+async function heartbeat() { if (window.parent === window) return; try { const health = await api('/api/health'); if (health.buildId === 'tongzhou-community-0.3.2' && /^[a-f0-9]{64}$/.test(health.instanceId)) window.parent.postMessage({type:'agent-bridge:ready',buildId:health.buildId,instanceId:health.instanceId},'*'); } catch {} }
 disableConversationActions(); heartbeat(); setInterval(heartbeat, 3000); refresh(); setInterval(refresh, 1500);

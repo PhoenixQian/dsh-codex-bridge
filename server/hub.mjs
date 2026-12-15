@@ -215,7 +215,7 @@ export async function createHub({ directory = DATA_ROOT, port = 32719, createCod
       if (request.method === 'POST' && !internal && request.headers.origin !== url) return json(response, 403, { error: 'Only this review page may change review state.' });
       const readingRoute = path.match(/^\/api\/native-sessions\/([A-Za-z0-9-]{1,200})\/reading$/);
       if(readingRoute&&request.method==='GET'){const value=await nativeReading(readingRoute[1]);return json(response,value?200:404,value??{error:'Native session is not registered for reading.'});}
-      if (path === '/api/health') return json(response, 200, { app: 'codex-dsh-bridge', directory: resolve(directory), dataDir: resolve(directory), instanceId: instanceFingerprint({directory,codeRoot:ROOT}), installationRoot: ROOT, installRoot: ROOT, version: 4, buildId: 'tongzhou-community-0.3.1', pid: process.pid, activeJobs: jobs.size + (taskRuntime?.activeCount ?? 0) + (discussionRuntime?.activeCount??0), discussionJobs: jobs.size+(discussionRuntime?.activeCount??0), taskJobs: taskRuntime?.activeCount ?? 0, taskEngineReady: !!taskRuntime, host:hostChannel?.status()??{online:false} });
+      if (path === '/api/health') return json(response, 200, { app: 'codex-dsh-bridge', directory: resolve(directory), dataDir: resolve(directory), instanceId: instanceFingerprint({directory,codeRoot:ROOT}), installationRoot: ROOT, installRoot: ROOT, version: 4, buildId: 'tongzhou-community-0.3.2', pid: process.pid, activeJobs: jobs.size + (taskRuntime?.activeCount ?? 0) + (discussionRuntime?.activeCount??0), discussionJobs: jobs.size+(discussionRuntime?.activeCount??0), taskJobs: taskRuntime?.activeCount ?? 0, taskEngineReady: !!taskRuntime, host:hostChannel?.status()??{online:false} });
       if (path === '/api/setup' && request.method === 'GET') return json(response, 200, await setup.status());
       if (path === '/api/setup/codex-install' && request.method === 'POST') return json(response, 200, await setup.install(await body(request)));
       if(path.startsWith('/api/host-')){
@@ -401,7 +401,7 @@ export async function createHub({ directory = DATA_ROOT, port = 32719, createCod
   }
   await saveDeliveries();
   await saveRegistry();
-  await writeFile(join(directory, 'web-service.json'), JSON.stringify({ url, pid: process.pid, localKey, version: 2, directory: resolve(directory), installationRoot: ROOT }, null, 2) + '\n', { mode: 0o600 });
+  await writeFile(join(directory, 'web-service.json'), JSON.stringify({ url, pid: process.pid, localKey, version: 2, buildId: 'tongzhou-community-0.3.2', directory: resolve(directory), installationRoot: ROOT }, null, 2) + '\n', { mode: 0o600 });
   return {
     url, store, taskRuntime, approvals, hostChannel, discussionRuntime,
     async close() {

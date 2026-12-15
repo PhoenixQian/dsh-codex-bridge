@@ -3,18 +3,21 @@ import { mkdir, open } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CODE_ROOT, DATA_ROOT, childEnvironment } from './runtime-config.mjs';
+import manifest from '../package.json' with {type:'json'};
 
 const pause = ms => new Promise(done => setTimeout(done, ms));
 export async function startService({directory = DATA_ROOT, port = 32719, request = fetch} = {}) {
   directory = resolve(directory);
   const url = `http://127.0.0.1:${port}`;
-  const matches = health => health?.app === 'codex-dsh-bridge' && health.directory === directory && health.installationRoot === CODE_ROOT;
+  const sameInstallation = health => health?.app === 'codex-dsh-bridge' && health.directory === directory && health.installationRoot === CODE_ROOT;
+  const matches = health => sameInstallation(health) && health.buildId === 'tongzhou-community-' + manifest.version;
   async function probe() {
     try { const response = await request(url + '/api/health', {signal:AbortSignal.timeout(1000),redirect:'error'}); return {occupied:true,health:await response.json().catch(() => null)}; }
     catch (error) { if (error.cause?.code === 'ECONNREFUSED') return {occupied:false}; return {occupied:true}; }
   }
   const prior = await probe();
   if (matches(prior.health)) return {ok:true,running:true,url,directory};
+  if (sameInstallation(prior.health)) return {ok:false,status:'outdated',message:'旧版同舟后台仍在运行。请等任务结束后关闭旧版服务，再重新加载同舟。'};
   if (prior.occupied) return {ok:false,status:'occupied',message:'同舟当前固定使用 32719 端口，一机仅运行一个实例；端口已被另一安装或进程占用。'};
   await mkdir(directory, {recursive:true,mode:0o700});
   const log = await open(join(directory, 'web-service.log'), 'a', 0o600);

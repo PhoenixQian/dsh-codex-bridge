@@ -30,16 +30,16 @@ function environment({root, resources}) {
     ELECTRON_RUN_AS_NODE:'1', DSH_TELEMETRY_DISABLED:'1'};
 }
 
-test('only verified rc.1 and rc.3 versions pass the pure DSH compatibility gate', () => {
+test('only explicitly verified Desktop versions pass the pure DSH compatibility gate', () => {
   assert.equal(typeof runtime.assertSupportedDshVersion, 'function');
-  for (const version of ['0.2.2-rc.1', '0.2.2-rc.3']) {
+  for (const version of ['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2']) {
     assert.deepEqual(runtime.assertSupportedDshVersion(version), {version});
   }
-  for (const version of ['0.2.2-rc.2', '0.2.2-rc.4', '0.2.2', '0.3.0']) {
+  for (const version of ['0.2.2-rc.2', '0.2.2-rc.4', '0.2.2', '0.3.0-rc.1', '0.3.0-rc.3', '0.3.0']) {
     assert.throws(() => runtime.assertSupportedDshVersion(version), error => {
       assert.equal(error.code, 'UNSUPPORTED_DSH_VERSION');
       assert.equal(error.runtimeVersion, version);
-      assert.deepEqual(error.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3']);
+      assert.deepEqual(error.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2']);
       assert.ok(error.message.includes(version));
       return true;
     });
@@ -75,7 +75,7 @@ test('unsupported helper reports a structured installed version without exposing
   const diagnostic = JSON.parse(line.slice('DSH_METADATA_ERROR '.length));
   assert.equal(diagnostic.code, 'UNSUPPORTED_DSH_VERSION');
   assert.equal(diagnostic.runtimeVersion, '0.2.2-rc.99');
-  assert.deepEqual(diagnostic.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3']);
+  assert.deepEqual(diagnostic.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2']);
   assert.equal((result.stdout + result.stderr).includes('private-marker-do-not-expose'), false);
 });
 
@@ -89,7 +89,7 @@ test('capabilities retain unsupported runtime details instead of a generic metad
   assert.deepEqual(value.models, []);
   assert.equal(value.errorCode, 'UNSUPPORTED_DSH_VERSION');
   assert.equal(value.runtimeVersion, '0.2.2-rc.99');
-  assert.deepEqual(value.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3']);
+  assert.deepEqual(value.supportedRuntimeVersions, ['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2']);
   assert.ok(value.error.includes('0.2.2-rc.99'));
   assert.equal(value.authentication, 'not-checked');
 });
@@ -127,10 +127,36 @@ test('installed DSH can inspect a synthetic profile without account access or Ag
   const line = stdout.split('\n').find(value => value.startsWith('DSH_METADATA '));
   assert.ok(line);
   const value = JSON.parse(line.slice('DSH_METADATA '.length));
-  assert.ok(['0.2.2-rc.1', '0.2.2-rc.3'].includes(value.runtimeVersion));
+  assert.ok(['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2'].includes(value.runtimeVersion));
   assert.deepEqual(value.providers, {});
   assert.ok(value.accountReasoning?.efforts?.length);
   assert.equal(value.reasoningSource, '@deepseek-ai/dsh-llm-deepseek:DeepSeekAdapter.resolveModel');
+});
+
+test('installed DSH starts and resumes a scoped task without submitting a model turn', {
+  skip:process.platform !== 'darwin' || !existsSync(nativeExecutable),
+}, async t => {
+  const f = await fixture(t, 'unused');
+  const source = `
+    import {DshTaskWorker} from ${JSON.stringify(workerModule)};
+    const [root, profile] = process.argv.slice(1);
+    const tools = [{name:'task_read', description:'Read allowed input', inputSchema:{type:'object'},
+      execute(){throw Error('No task tool should be called during startup.')}}];
+    for (let i = 0; i < 2; i++) {
+      const worker = new DshTaskWorker({directory:root+'/task',cwd:root,desktopProfilePath:profile,tools});
+      try {
+        await worker._start();
+        console.log(JSON.stringify({thread:worker.threadId, ready:worker.state.materialized}));
+      } finally { await worker.close(); }
+    }`;
+  const {stdout} = await run(process.execPath, ['--input-type=module','-e',source,f.root,f.profile], {
+    env:{...environment({...f,resources:'/Applications/DeepSeek Harness.app/Contents/Resources'}),
+      HOME:join(f.root,'home'),DSH_HOME:join(f.root,'dsh-home')},
+    timeout:50000,
+  });
+  const [created,resumed] = stdout.trim().split('\n').map(JSON.parse);
+  assert.ok(created.thread && created.ready);
+  assert.deepEqual(resumed,created);
 });
 
 test('invalid metadata retains the installed runtime version and cannot expose profile text', {skip:process.platform!=='darwin'||!existsSync(nativeExecutable)}, async t => {
@@ -147,6 +173,6 @@ test('invalid metadata retains the installed runtime version and cannot expose p
   assert.ok(line);
   const diagnostic = JSON.parse(line.slice('DSH_METADATA_ERROR '.length));
   assert.equal(diagnostic.code, 'DSH_METADATA_INVALID');
-  assert.ok(['0.2.2-rc.1', '0.2.2-rc.3'].includes(diagnostic.runtimeVersion));
+  assert.ok(['0.2.2-rc.1', '0.2.2-rc.3', '0.3.0-rc.2'].includes(diagnostic.runtimeVersion));
   assert.equal((result.stdout + result.stderr).includes('private-config-marker'), false);
 });

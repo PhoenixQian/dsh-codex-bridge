@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const PAGE_URL = 'http://127.0.0.1:32719/';
     const ORIGIN = 'http://127.0.0.1:32719';
     const PANEL_ID = 'codex-dsh-bridge';
-    const BUILD_ID = 'tongzhou-community-0.3.1';
+    const BUILD_ID = 'tongzhou-community-0.3.2';
     const READING_VIEW_ID = 'tongzhou-reading';
     const h = React.createElement;
     let identityRequest;
@@ -48,9 +48,9 @@ window.__ModuleLoader__.load({
         const start = Date.now();
         const receive = event => {
           if (event.origin !== ORIGIN || event.source !== frame.current?.contentWindow ||
-            event.data?.type !== 'agent-bridge:ready' || event.data.buildId !== BUILD_ID || event.data.instanceId !== identity.instanceId) return;
+            event.data?.type !== 'agent-bridge:ready' || event.data.instanceId !== identity.instanceId) return;
           lastReply.current = Date.now();
-          if (active) setStatus('responded');
+          if (active) setStatus(event.data.buildId === BUILD_ID ? 'responded' : 'outdated');
         };
         window.addEventListener('message', receive);
         const timer = setInterval(() => {
@@ -85,7 +85,8 @@ window.__ModuleLoader__.load({
         ? '无法验证 DSH 宿主中的同舟实例，嵌入页面已停用。请检查插件连接后重试。'
         : identity === null ? '正在验证 DSH 插件实例…' : status === 'responded'
         ? nativeReading ? '记录已连接' : '共享页面已响应 · Agent 状态请查看页面内的身份与记录'
-        : status === 'offline' ? '本机同舟服务未就绪，或 32719 端口被其他安装占用。请检查插件与运行状态后重试。'
+        : status === 'outdated' ? '检测到旧版同舟后台，已暂停连接。请等任务结束并保存工作后重启 Mac，再打开 DSH。'
+        : status === 'offline' ? '本机同舟服务未就绪，或 32719 端口被其他安装占用。若刚升级同舟，请等任务结束并保存工作后重启 Mac。'
           : '正在连接本机共享页面…'),
       onOpenOriginal && h('button', {type: 'button', onClick: onOpenOriginal,
         style: {cursor: 'pointer', padding: '3px 10px'}}, '原生聊天 / 协议记录'),
