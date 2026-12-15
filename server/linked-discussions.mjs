@@ -18,6 +18,14 @@ export class LinkedDiscussions {
       await this.onChange?.({type:'discussion-linked',taskId,roundId,agent,callId,discussionId:id,url:'/?conversation='+id});
       await this.runtime.start(id,{question,initialAgent:targetAgent});entry.done=this.runtime.wait(id).finally(()=>{if(this.active.get(key)===entry)this.active.delete(key);});
     }finally{this.admissions.delete(key);if(!entry&&admissionId)await this.runtime.closeActors(admissionId);}}
-    this.edges.set(source,new Set([...(this.edges.get(source)??[]),target]));const base={discussionId:entry.id,url:'/?conversation='+entry.id,deadline:entry.deadline};let timer,abort;try{await context.onWait?.(true);const result=await Promise.race([entry.done.then(detail=>{const last=[...detail.messages].reverse().find(m=>m.kind==='agent');return {...base,status:detail.conversation.status==='completed'?'completed':detail.conversation.status,text:last?.text??'',memoryCapability:detail.conversation.memoryCapability};}),new Promise(resolve=>{timer=setTimeout(()=>resolve({...base,status:'timeout'}),Math.max(0,entry.deadline-Date.now()));abort=()=>resolve({...base,status:'interrupted'});context.signal?.addEventListener('abort',abort,{once:true});if(context.signal?.aborted)abort();})]);this.receipts.set(receiptKey,result);await this.onChange?.({type:'discussion-wait-ended',taskId,roundId,agent,callId,...result});return result;}finally{clearTimeout(timer);context.signal?.removeEventListener('abort',abort);this.edges.get(source)?.delete(target);await context.onWait?.(false);}
+    this.edges.set(source,new Set([...(this.edges.get(source)??[]),target]));const base={discussionId:entry.id,url:'/?conversation='+entry.id,deadline:entry.deadline};let timer,abort;try{await context.onWait?.(true);const result=await Promise.race([entry.done.then(detail=>{const last=[...detail.messages].reverse().find(m=>m.kind==='agent');return {...base,status:detail.conversation.status==='completed'?'completed':detail.conversation.status,text:last?.text??'',memoryCapability:detail.conversation.memoryCapability};}),new Promise(resolve=>{
+      // Use the same deadline as the message writer, even if a timer fires early.
+      const checkDeadline=()=>{
+        const remaining=entry.deadline-Date.now();
+        if(remaining>0)timer=setTimeout(checkDeadline,Math.ceil(remaining));
+        else resolve({...base,status:'timeout'});
+      };
+      checkDeadline();
+      abort=()=>resolve({...base,status:'interrupted'});context.signal?.addEventListener('abort',abort,{once:true});if(context.signal?.aborted)abort();})]);this.receipts.set(receiptKey,result);await this.onChange?.({type:'discussion-wait-ended',taskId,roundId,agent,callId,...result});return result;}finally{clearTimeout(timer);context.signal?.removeEventListener('abort',abort);this.edges.get(source)?.delete(target);await context.onWait?.(false);}
   }
 }

@@ -62,7 +62,7 @@ jobs:
           // Homebrew and official Linux Node builds link different zlib versions.
           // Require the entire decompressed tar stream to match the local verified
           // artifact, including every file byte and tar metadata, before publishing.
-          if (tarSha !== '8f4465ccb8c950165a2a7f370289391c3c9e008c16abaa04574fb135bce6f0c9') throw Error('Package content differs from the verified local artifact');
+          if (tarSha !== '1a0605b36ea1039c8d4ee0a0ceb912645114bfece8dbf99c3a905307dbf3ea97') throw Error('Package content differs from the verified local artifact');
           writeFileSync(join(directory, 'SHA256SUMS'), `${sha}  ${packed.filename}\n`);
           NODE
       - name: Publish the verified release
